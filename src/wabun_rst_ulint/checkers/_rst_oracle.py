@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import bisect
 import re
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from io import StringIO
@@ -200,7 +200,7 @@ def discover_role_names(source: str, *, counters: OracleCounters | None = None) 
 
 
 @contextmanager
-def scoped_opaque_roles(*role_names: str) -> Iterator[None]:
+def scoped_opaque_roles(*role_names: str) -> Generator[None]:
     """Register role names as generic opaque inlines; restore afterward.
 
     Registry keys are always lowercased because
@@ -213,7 +213,7 @@ def scoped_opaque_roles(*role_names: str) -> Iterator[None]:
         if key in seen:
             continue
         seen.add(key)
-        previous[key] = roles._roles.get(key)  # pyright: ignore[reportAttributeAccessIssue]
+        previous[key] = roles._roles.get(key)
 
         def _make_role(role_name: str):
             def _role(
@@ -232,17 +232,15 @@ def scoped_opaque_roles(*role_names: str) -> Iterator[None]:
 
             return _role
 
-        # typeshed の _RoleFn は戻り値を Sequence[reference] 二本と誤記している。
-        # 実 API は (list[Node], list[system_message]) であり、一致させられない。
-        roles.register_local_role(key, _make_role(key))  # pyright: ignore[reportArgumentType]
+        roles.register_local_role(key, _make_role(key))
     try:
         yield
     finally:
         for key, prior in previous.items():
             if prior is None:
-                roles._roles.pop(key, None)  # pyright: ignore[reportAttributeAccessIssue]
+                roles._roles.pop(key, None)
             else:
-                roles._roles[key] = prior  # pyright: ignore[reportAttributeAccessIssue]
+                roles._roles[key] = prior
 
 
 def _inline_kind(node: nodes.Element) -> str:
@@ -252,7 +250,9 @@ def _inline_kind(node: nodes.Element) -> str:
             return "opaque_role"
         if classes and classes[0] == "opaque-role":
             return "opaque_role"
-    return node.tagname
+    # docutils の Element.tagname は型の上では str | None だが、
+    # Element.__init__ が None をクラス名で埋めるので実行時は常に str である。
+    return node.tagname  # ty: ignore[invalid-explicit-return]
 
 
 def _has_literal_block_ancestor(node: nodes.Node) -> bool:
@@ -609,4 +609,4 @@ def range_in_opaque(start: int, end: int, opaque: Sequence[tuple[int, int]]) -> 
 
 def role_registry_has(name: str) -> bool:
     """Test helper: whether *name* is currently in the local role registry."""
-    return name.lower() in roles._roles  # pyright: ignore[reportAttributeAccessIssue]
+    return name.lower() in roles._roles

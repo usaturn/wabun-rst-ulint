@@ -6,7 +6,6 @@ cd "$repo_root"
 
 profile="${1:-full}"
 quality_targets=(src tests)
-pyright_targets=(src)
 
 # Pyright must use the patched PATH runtime, not a bundled wheel or nodeenv.
 export PYRIGHT_PYTHON_NODEJS_WHEEL=0
@@ -33,7 +32,7 @@ case "$profile" in
     uv run --no-sync pytest -v
     uv run --no-sync ruff format --check "${quality_targets[@]}"
     uv run --no-sync ruff check "${quality_targets[@]}"
-    uv run --no-sync pyright "${pyright_targets[@]}"
+    uv run --no-sync ty check
     uv build --out-dir dist --clear
     uvx twine check --strict dist/*
     ;;

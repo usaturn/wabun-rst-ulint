@@ -26,7 +26,7 @@ dev = [
     "pytest>=8",
     "ruff>=0.14",
     "taskipy>=1.14.1",
-    "pyright>=1.1.411",
+    "ty>=1.4.0",
 ]
 
 [tool.uv]
@@ -65,9 +65,10 @@ known-first-party = ["wabun_rst_ulint"]
 [tool.ruff.format]
 line-ending = "auto"
 
-[tool.pyright]
-pythonVersion = "3.14"
-typeCheckingMode = "standard"
+[tool.ty.environment]
+python-version = "3.14"
+
+[tool.ty.src]
 include = ["src"]
 
 [tool.taskipy.tasks]
