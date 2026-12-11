@@ -5,7 +5,6 @@ on:
     branches:
       - main
   pull_request:
-  pull_request_target:
   workflow_dispatch:
 
 permissions:
@@ -13,9 +12,6 @@ permissions:
 
 jobs:
   release-gate:
-    # pull_request_target は下の secret-scan 専用のイベントである。
-    # PR のコードを実行するこのジョブは、そのイベントでは動かさない。
-    if: github.event_name != 'pull_request_target'
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -46,10 +42,12 @@ jobs:
         run: ./scripts/ci/verify.sh full
 
   secret-scan:
-    # pull_request_target で実行するため、ワークフローと .gitleaks.toml は常に base ブランチのものを使う。
-    # PR はルールを緩めることも、このジョブを削除することもできない。
-    # PR の head コミットは git オブジェクトとして fetch して検査するだけで、checkout も実行もしない。
-    if: github.event_name != 'pull_request'
+    # PR（pull_request）でも、検査の設定（.gitleaks.toml）は base の commit のものを使う。
+    # base の commit を checkout し、PR の head は git オブジェクトとして fetch して検査するだけで、
+    # checkout も実行もしない。PR が .gitleaks.toml だけを変えても規則は緩まない。
+    # pull_request の workflow の定義は PR の側のものなので、このファイル自体を書き換えた PR は
+    # 検査を変えられる。その変更は PR の差分のレビューと、push 前のローカルの秘密検査で守る。
+    # pull_request_target は公開リポジトリでは既定で起動が制限されるので使わない（Issue #19）。
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -57,7 +55,7 @@ jobs:
       - name: Check out base repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # pull_request_target: イベントが固定した base コミット
+          # pull_request: イベントが固定した base コミット
           # push / workflow_dispatch: イベントのコミット
           ref: ${{ github.event.pull_request.base.sha || github.sha }}
           fetch-depth: 0
@@ -103,11 +101,11 @@ jobs:
           full_history="--full-history --all --diff-filter=tuxdb -m"
           log_opts=""
           case "$EVENT_NAME" in
-            pull_request_target)
+            pull_request)
               if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]] \
                 || [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] \
                 || [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-                echo "error: malformed pull_request_target event fields" >&2
+                echo "error: malformed pull_request event fields" >&2
                 exit 1
               fi
               checked_out="$(git rev-parse HEAD)"
