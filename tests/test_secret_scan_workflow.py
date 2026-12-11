@@ -21,7 +21,7 @@ CI_WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "c
 SCAN_STEP_NAME = "- name: Scan for secrets"
 # 偽の gitleaks が検出として扱う目印。秘密の形をしない文字列にして、このリポジトリ自身の検査に掛からないようにする
 _MARKER = "SECRET-SCAN-TEST-MARKER"
-_EVENTS = ("pull_request_target", "push", "workflow_dispatch")
+_EVENTS = ("pull_request", "push", "workflow_dispatch")
 
 # 偽の gitleaks。Gitleaks 8.30.1 と同じ引数で git log を実際に実行し、追加行（Gitleaks が検査する行）に
 # FAKE_GITLEAKS_MARKER があれば検出として 1 で終わる。引数の組み立ては 8.30.1 の --log-level debug の
@@ -182,8 +182,11 @@ def _make_scan_repo(
 
 
 def _event(repo: _ScanRepo, event_name: str) -> dict[str, str]:
-    """イベントの環境変数を返す。push と手動の実行は、PR の head が main に入った後として head を checkout する。"""
-    if event_name == "pull_request_target":
+    """イベントの環境変数を返す。
+
+    PR は base を checkout したまま、push と手動の実行は、PR の head が main に入った後として head を checkout する。
+    """
+    if event_name == "pull_request":
         return {
             "EVENT_NAME": event_name,
             "PR_NUMBER": "7",
